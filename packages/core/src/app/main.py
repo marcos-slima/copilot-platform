@@ -6,6 +6,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 from uuid import uuid4
 
 from fastapi import (
@@ -22,10 +23,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.security import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
+from langchain_core.runnables import RunnableConfig
 from langfuse import get_client
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
+from starlette.types import HTTPExceptionHandler
 
 from app import auth_guard
 from app.a2a.agent_card import get_agent_card
@@ -980,8 +983,8 @@ def review_incident_endpoint(
             detail="Checkpointer indisponivel - nao ha diagnostico pausado",
         )
 
-    thread_id = {"configurable": {"thread_id": incident_id}}
-    snapshot = graph.get_state(thread_id)
+    config: RunnableConfig = {"configurable": {"thread_id": incident_id}}
+    snapshot = graph.get_state(config)
     if not snapshot.values:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -1002,7 +1005,7 @@ def review_incident_endpoint(
                 "reviewed_at": datetime.now(UTC).isoformat(),
             }
         ),
-        thread_id,
+        config,
     )
 
     return {
@@ -1075,9 +1078,13 @@ def create_app(interfaces: AgentInterfaces | None = None) -> FastAPI:
     )
 
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_exception_handler(
+        RateLimitExceeded, cast(HTTPExceptionHandler, _rate_limit_exceeded_handler)
+    )
     # DA-73: erros com `code` estavel (app/api_errors.py) - as UIs traduzem pelo code
-    app.add_exception_handler(CodedHTTPException, coded_http_exception_handler)
+    app.add_exception_handler(
+        CodedHTTPException, cast(HTTPExceptionHandler, coded_http_exception_handler)
+    )
     # Avaliacao externa (medio prazo, item 1): sem este middleware,
     # "default_limits" do Limiter (app/rate_limit.py) so valia para rotas
     # com "@limiter.limit(...)" explicito - /a2a, /mcp e /health ficavam
@@ -1088,12 +1095,22 @@ def create_app(interfaces: AgentInterfaces | None = None) -> FastAPI:
     app.add_middleware(SlowAPIMiddleware)
     app.add_middleware(CspMiddleware)
     setup_metrics(app)
-    app.add_exception_handler(RequestValidationError, _validation_error_handler)
+    app.add_exception_handler(
+        RequestValidationError, cast(HTTPExceptionHandler, _validation_error_handler)
+    )
     app.add_exception_handler(Exception, _unhandled_error_handler)
-    app.add_exception_handler(DiagnosisOverloadedError, _diagnosis_overloaded_handler)
-    app.add_exception_handler(BudgetExhaustedError, _budget_exhausted_handler)
-    app.add_exception_handler(PolicyViolationError, _policy_violation_handler)
-    app.add_exception_handler(DiagnosisTimeoutError, _diagnosis_timeout_handler)
+    app.add_exception_handler(
+        DiagnosisOverloadedError, cast(HTTPExceptionHandler, _diagnosis_overloaded_handler)
+    )
+    app.add_exception_handler(
+        BudgetExhaustedError, cast(HTTPExceptionHandler, _budget_exhausted_handler)
+    )
+    app.add_exception_handler(
+        PolicyViolationError, cast(HTTPExceptionHandler, _policy_violation_handler)
+    )
+    app.add_exception_handler(
+        DiagnosisTimeoutError, cast(HTTPExceptionHandler, _diagnosis_timeout_handler)
+    )
 
     app.middleware("http")(contract_version_middleware)
 

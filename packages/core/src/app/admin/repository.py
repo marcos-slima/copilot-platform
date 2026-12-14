@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -466,7 +466,7 @@ class AdminRepository:
 
 def _get_sync_session_factory():
     """Sessionmaker sync compartilhado (DA-52 consolidou em app/db.py)."""
-    return get_sync_session_factory()
+    return cast(Any, get_sync_session_factory())
 
 
 def record_usage(
@@ -507,7 +507,7 @@ def record_usage(
                 from sqlalchemy import text
                 from sqlalchemy.dialects.postgresql import insert
 
-                table = LlmUsage.__table__
+                table = cast(Any, LlmUsage.__table__)
                 stmt = insert(table).values(
                     id=uuid.uuid4(), provider_origin=origin, model_id=model_id, **deltas
                 )

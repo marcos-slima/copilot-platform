@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.admin.models import WebUser
+from app.admin.models import WebUser  # type: ignore[import-untyped]
 from app.auth import hash_password, sign_session
 from app.config import settings
 from app.main import app

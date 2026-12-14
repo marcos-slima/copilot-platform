@@ -28,7 +28,7 @@ def test_classify_domain_falls_back_to_sap_keyword_in_description():
 
 def test_classify_domain_falls_back_to_generic_without_any_signal():
     state = {"interface_type": None, "description": "algo estranho aconteceu no sistema"}
-    assert classify_domain(state) == "generic"
+    assert classify_domain(state) == "generic"  # type: ignore[arg-type]
 
 
 def test_classify_domain_generic_when_interface_type_not_recognized():

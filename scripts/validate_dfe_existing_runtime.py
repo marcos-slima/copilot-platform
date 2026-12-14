@@ -69,14 +69,15 @@ def main(env_file: Path, report: Path) -> None:
             assert case["synthetic"] and case["reviewed"] and case["split"] == "dev"
             payload = {key: case[key] for key in ("description", "payload", "domain_context")}
             payload["locale"] = "pt-BR"
+            headers: dict[str, str] = {
+                "Content-Type": "application/json",
+                "X-API-Key": values["DFE_API_KEY"] or "",
+                "X-Core-Contract-Version": "1.0",
+            }
             request = urllib.request.Request(
                 f"http://127.0.0.1:{values.get('DFE_PORT', '8002')}/diagnose",
                 data=json.dumps(payload).encode(),
-                headers={
-                    "Content-Type": "application/json",
-                    "X-API-Key": values["DFE_API_KEY"],
-                    "X-Core-Contract-Version": "1.0",
-                },
+                headers=headers,
             )
             with client.open(request, timeout=220) as response:
                 body = json.load(response)

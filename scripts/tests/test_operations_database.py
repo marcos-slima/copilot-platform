@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "verify_shared_distribution.py"
 spec = importlib.util.spec_from_file_location("shared_verify", SCRIPT)
+assert spec and spec.loader
 verify = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verify)
 

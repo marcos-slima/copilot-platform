@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(verify_admin_key)])
 
-SessionDep = Annotated[AsyncSession | None, Depends(get_db_session)]
+SessionDep = Annotated[AsyncSession, Depends(get_db_session)]
 
 
 # ---------------------------------------------------------------------------
@@ -377,7 +377,7 @@ async def effective_config(session: SessionDep) -> dict[str, Any]:
     from app.admin.repository import get_runtime_config as _get
     from app.config import settings
 
-    db = await session.get_bind() if hasattr(session, "get_bind") else None
+    db = session.get_bind() if hasattr(session, "get_bind") else None
     db_available = db is not None or bool(settings.database_url)
 
     # Ler overrides do banco (best-effort)
@@ -477,7 +477,7 @@ async def check_activate_registry(session: SessionDep) -> dict[str, Any]:
     from app.admin.repository import get_runtime_config as _get
     from app.config import settings
 
-    db = await session.get_bind() if hasattr(session, "get_bind") else None
+    db = session.get_bind() if hasattr(session, "get_bind") else None
     db_available = db is not None or bool(settings.database_url)
 
     # Determinar provider que seria usado

@@ -15,6 +15,7 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parents[1]
 with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
     spec = importlib.util.spec_from_file_location("consumer_check", SCRIPTS / "check_consumer.py")
+    assert spec and spec.loader
     consumer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(consumer)
 

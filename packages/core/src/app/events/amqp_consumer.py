@@ -215,6 +215,15 @@ def _make_handler(stop_flag: list[bool], executor: ThreadPoolExecutor | None):
                 return
 
             injector = self._injector
+            if not injector:
+                return
+
+            if executor is None:
+                logger.warning(
+                    "amqp | executor não configurado, pulando diagnostico cloudevents.id=%s",
+                    envelope.id,
+                )
+                return
 
             def _done(fut) -> None:
                 ok = (not fut.cancelled()) and fut.exception() is None and fut.result() is True

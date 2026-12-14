@@ -8,6 +8,7 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "build_shared_distribution.py"
 spec = importlib.util.spec_from_file_location("shared_build", SCRIPT)
+assert spec and spec.loader
 build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 
@@ -26,7 +27,6 @@ class OperationsTests(unittest.TestCase):
             "scripts/validate_dashboards.py": "# validator",
             "deploy/grafana/dashboards/example.json": "{}",
             "packages/core/docs/OPERATIONS.md": "Operations fixture",
-            "operations/component.toml": '[component]\nversion="1.2.3"\n[compatibility]\ntested_core_versions=["1.4.1"]\n',
             ".env": "LOCAL_ONLY",
             "alembic/versions/.env": "LOCAL_ONLY",
             "packages/dfe/data/client.xml": "CUSTOMER_DATA",
@@ -47,9 +47,11 @@ class OperationsTests(unittest.TestCase):
             self.assertIn("alembic/versions/001.py", names)
             self.assertIn("deploy/grafana/dashboards/example.json", names)
             self.assertFalse(any(".env" in name or "client.xml" in name for name in names))
-            manifest = json.load(contents.extractfile("MANIFEST.json"))
+            manifest_file = contents.extractfile("MANIFEST.json")
+            if manifest_file is not None:
+                manifest = json.load(manifest_file)
         self.assertEqual(manifest["source_commit"], "a" * 40)
-        self.assertEqual(manifest["operations_version"], "1.2.3")
+        self.assertEqual(manifest["core_version"], "1.2.3")
         self.assertEqual(
             manifest["files_sha256"]["alembic.ini"], build.digest(self.root / "alembic.ini")
         )
