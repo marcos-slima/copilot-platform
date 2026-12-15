@@ -35,6 +35,43 @@ def test_invoke_graph_with_timeout_returns_result_when_fast_enough(monkeypatch):
     assert result == {"diagnosis": {}, "report_markdown": "ok"}
 
 
+@pytest.mark.parametrize("pause", [False, True])
+def test_watchdog_preserves_langgraph_state_and_interrupts(monkeypatch, pause):
+    from langgraph.checkpoint.memory import MemorySaver
+    from langgraph.graph import END, START, StateGraph
+    from langgraph.types import Interrupt, interrupt
+
+    from app.agent import graph as graph_module
+    from app.agent.state import CopilotState
+
+    def diagnose(state: CopilotState) -> CopilotState:
+        if pause:
+            interrupt({"probable_root_cause": "Revisao necessaria"})
+        return {"report_markdown": "ok"}
+
+    builder = StateGraph(CopilotState)
+    builder.add_node("diagnose", diagnose)
+    builder.add_edge(START, "diagnose")
+    builder.add_edge("diagnose", END)
+    compiled = builder.compile(checkpointer=MemorySaver() if pause else None)
+    monkeypatch.setattr(graph_module, "get_graph", lambda: compiled)
+
+    result = graph_module._invoke_graph_with_timeout(
+        {"description": "incidente"},
+        thread_id={"configurable": {"thread_id": "typing-regression"}} if pause else None,
+    )
+
+    assert isinstance(result, dict)
+    assert result["description"] == "incidente"
+    if pause:
+        pending = dict(result)["__interrupt__"]
+        assert isinstance(pending, (list, tuple))
+        assert isinstance(pending[0], Interrupt)
+        assert pending[0].value["probable_root_cause"] == "Revisao necessaria"
+    else:
+        assert result["report_markdown"] == "ok"
+
+
 def test_invoke_graph_with_timeout_raises_when_pipeline_is_too_slow(monkeypatch):
     """O caso central desta correcao: o watchdog nao deixa o caller
     esperar alem de settings.diagnosis_timeout_seconds, mesmo que o
