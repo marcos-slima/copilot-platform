@@ -17,12 +17,14 @@ import importlib
 import logging
 from collections.abc import Callable, Mapping
 from functools import lru_cache
-from typing import Any, Literal, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.agent.state import CopilotState
 from app.contracts.versioning import PLUGIN_CONTRACT_VERSION, compatible_version
+
+if TYPE_CHECKING:
+    from app.agent.state import CopilotState
 
 _logger = logging.getLogger(__name__)
 

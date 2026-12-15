@@ -113,9 +113,15 @@ def test_endpoint_domain_plugins(monkeypatch: pytest.MonkeyPatch, plugin_mod: st
 
 
 def test_sdk_nao_carrega_o_grafo_na_importacao() -> None:
-    code = "import sys, app.sdk; print('app.agent.graph' in sys.modules, 'app.main' in sys.modules)"
+    # `app.config` tambem nao pode ser importado aqui: Settings() e' criado no
+    # import e produtos definem UI_DIST_DIR/SESSION_COOKIE_NAME antes de chamar
+    # asgi_app(). Importar configuracao cedo congela esses valores no default.
+    code = (
+        "import sys, app.sdk; print('app.agent.graph' in sys.modules, "
+        "'app.main' in sys.modules, 'app.config' in sys.modules)"
+    )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    assert out.stdout.strip() == "False False"
+    assert out.stdout.strip() == "False False False"
 
 
 def test_sdk_proveniencia_do_prompt_de_dominio() -> None:
