@@ -7,6 +7,7 @@ A plataforma distribui bibliotecas; IIC e FISC são os produtos executáveis.
 |---|---|
 | Fronteiras e arquitetura entre repositórios | [Plataforma](PLATFORM.md) |
 | Desenvolver e testar o workspace | [Desenvolvimento](DEVELOPMENT.md) |
+| Aprender Git, GitHub e CI com o PR #31 do IIC | [Tutorial e laboratório](tutorial-git-github/IIC_Git_GitHub_DevOps_Tutorial_Completo.md) |
 | Contratos HTTP, SDK e plugins | [Contratos públicos](../packages/core/docs/CONTRACTS.md) |
 | Construir e consumir artefatos | [Distribuição](../packages/core/docs/DISTRIBUTION.md) |
 | Publicar componentes independentes | [Releases](RELEASES.md) e [procedimento](../packages/core/docs/RELEASE.md) |
